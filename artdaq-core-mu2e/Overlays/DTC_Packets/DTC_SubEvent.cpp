@@ -107,14 +107,14 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 	// Not used when the SETUP trace levels are on, so their printouts still appear.
 	if (!TTEST(TLVL_SETUP - TLVL_DEBUG))
 	{
-		static constexpr size_t  ROC_HEADER_PACKET_BYTES = 16;
+		static constexpr size_t ROC_HEADER_PACKET_BYTES = 16;
 		static constexpr uint8_t DATA_HEADER_PACKET_TYPE = 5;  // DTC_PacketType_DataHeader
-		const uint64_t           subeventTag             = GetEventWindowTag().GetEventWindowTag(true);
-		const size_t             subeventByteCount       = header_.inclusive_subevent_byte_count;
-		const uint8_t           *rocHeaderBytes          = ptr + sizeof(header_);
-		size_t                   walkedByteCount         = sizeof(header_);
-		size_t                   rocIndex                = 0;
-		bool                     allRocHeadersGood       = true;
+		const uint64_t subeventTag = GetEventWindowTag().GetEventWindowTag(true);
+		const size_t subeventByteCount = header_.inclusive_subevent_byte_count;
+		const uint8_t *rocHeaderBytes = ptr + sizeof(header_);
+		size_t walkedByteCount = sizeof(header_);
+		size_t rocIndex = 0;
+		bool allRocHeadersGood = true;
 
 		data_blocks_.reserve(header_.num_rocs);
 		while (walkedByteCount < subeventByteCount)
@@ -124,12 +124,12 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 				allRocHeadersGood = false;
 				break;
 			}
-			const size_t  blockByteCount = static_cast<size_t>(rocHeaderBytes[0]) + (static_cast<size_t>(rocHeaderBytes[1]) << 8);
-			const uint8_t packetType     = (rocHeaderBytes[2] >> 4) & 0xF;
-			const uint8_t linkID         = rocHeaderBytes[3] & 0x7;
-			const bool    validBit       = (rocHeaderBytes[3] & 0x80) != 0;
-			const size_t  packetCount    = static_cast<size_t>(rocHeaderBytes[4]) + (static_cast<size_t>(rocHeaderBytes[5] & 7) << 8);
-			uint64_t      rocTag         = 0;
+			const size_t blockByteCount = static_cast<size_t>(rocHeaderBytes[0]) + (static_cast<size_t>(rocHeaderBytes[1]) << 8);
+			const uint8_t packetType = (rocHeaderBytes[2] >> 4) & 0xF;
+			const uint8_t linkID = rocHeaderBytes[3] & 0x7;
+			const bool validBit = (rocHeaderBytes[3] & 0x80) != 0;
+			const size_t packetCount = static_cast<size_t>(rocHeaderBytes[4]) + (static_cast<size_t>(rocHeaderBytes[5] & 7) << 8);
+			uint64_t rocTag = 0;
 			memcpy(&rocTag, rocHeaderBytes + 6, sizeof(rocTag));
 			rocTag &= 0x0000FFFFFFFFFFFFull;
 
@@ -226,13 +226,13 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 
 			if (rocHeaderPacket.GetLinkID() != roc_fragi)
 			{
-				errorStream() <<"\nA DTC_WrongPacketTypeException, mismatch of ROC Index, occurred while setting up a ROC header packet. Expected " << static_cast<int>(roc_fragi) << ", but data stream contained " << static_cast<int>(rocHeaderPacket.GetLinkID());
+				errorStream() << "\nA DTC_WrongPacketTypeException, mismatch of ROC Index, occurred while setting up a ROC header packet. Expected " << static_cast<int>(roc_fragi) << ", but data stream contained " << static_cast<int>(rocHeaderPacket.GetLinkID());
 				TLOG(TLVL_ERROR) << errorStream().str();
 				throw DTC_WrongPacketTypeException(roc_fragi, rocHeaderPacket.GetLinkID());
 			}
 			if (rocHeaderPacket.GetEventWindowTag().GetEventWindowTag(true) != GetEventWindowTag().GetEventWindowTag(true))
 			{
-				errorStream() <<"\nA DTC_WrongPacketTypeException, mismatch of ROC Event Tag, occurred while setting up a ROC #" << static_cast<int>(roc_fragi) << " header packet. Expected " << GetEventWindowTag().GetEventWindowTag(true) << ", but data stream contained " << rocHeaderPacket.GetEventWindowTag().GetEventWindowTag(true);
+				errorStream() << "\nA DTC_WrongPacketTypeException, mismatch of ROC Event Tag, occurred while setting up a ROC #" << static_cast<int>(roc_fragi) << " header packet. Expected " << GetEventWindowTag().GetEventWindowTag(true) << ", but data stream contained " << rocHeaderPacket.GetEventWindowTag().GetEventWindowTag(true);
 				TLOG(TLVL_ERROR) << errorStream().str();
 				throw DTC_WrongPacketTypeException(GetEventWindowTag().GetEventWindowTag(true), rocHeaderPacket.GetEventWindowTag().GetEventWindowTag(true));
 			}
@@ -245,7 +245,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 				}
 				else
 				{
-					errorStream() <<"\nCorruption (unable to find next Header packet) detected in block " << static_cast<int>(roc_fragi) << " of SubEvent EWT: " << GetEventWindowTag() << ", DTC " << static_cast<int>(GetDTCID());
+					errorStream() << "\nCorruption (unable to find next Header packet) detected in block " << static_cast<int>(roc_fragi) << " of SubEvent EWT: " << GetEventWindowTag() << ", DTC " << static_cast<int>(GetDTCID());
 					TLOG(TLVL_ERROR) << errorStream().str();
 					corruption_detected_ = true;
 
@@ -259,7 +259,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 					}
 					if (!DTC_DataHeaderPacket::IsDataHeaderPacket(ptr, GetEventWindowTag(), GetDTCID()))
 					{
-						errorStream() <<"\nCorruption recovery failed, this SubEvent cannot be processed further";
+						errorStream() << "\nCorruption recovery failed, this SubEvent cannot be processed further";
 						TLOG(TLVL_ERROR) << errorStream().str();
 						throw DTC_WrongPacketTypeException(5, 0);
 					}
@@ -272,7 +272,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 		catch (DTC_WrongPacketTypeException const &ex)
 		{
 			corruption_detected_ = true;
-			errorStream() <<"\nA DTC_WrongPacketTypeException occurred while setting up a ROC Fragment #" << static_cast<int>(roc_fragi) << " in the subevent at location " << byte_count << " / " << header_.inclusive_subevent_byte_count << " 0x" << std::hex << byte_count << " / 0x" << header_.inclusive_subevent_byte_count;
+			errorStream() << "\nA DTC_WrongPacketTypeException occurred while setting up a ROC Fragment #" << static_cast<int>(roc_fragi) << " in the subevent at location " << byte_count << " / " << header_.inclusive_subevent_byte_count << " 0x" << std::hex << byte_count << " / 0x" << header_.inclusive_subevent_byte_count;
 			TLOG(TLVL_ERROR) << errorStream().str();
 			// printout SubEvent header
 			{
@@ -314,7 +314,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 		catch (DTC_WrongPacketSizeException const &ex)
 		{
 			corruption_detected_ = true;
-			errorStream() <<"\nA DTC_WrongPacketSizeException occurred while setting up a ROC Fragment #" << static_cast<int>(roc_fragi) << " in the sub event at location " << byte_count << " / " << header_.inclusive_subevent_byte_count << " 0x" << std::hex << byte_count << " / 0x" << header_.inclusive_subevent_byte_count;
+			errorStream() << "\nA DTC_WrongPacketSizeException occurred while setting up a ROC Fragment #" << static_cast<int>(roc_fragi) << " in the sub event at location " << byte_count << " / " << header_.inclusive_subevent_byte_count << " 0x" << std::hex << byte_count << " / 0x" << header_.inclusive_subevent_byte_count;
 			TLOG(TLVL_ERROR) << errorStream().str();
 			// printout SubEvent header
 			{
@@ -330,7 +330,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 			// one bad ROC header produced 254k identical passes / 1.5 GB of log before the
 			// process was killed).  The remaining bytes of this subevent cannot be walked
 			// without a trustworthy header, so stop here and let the caller see IsCorrupt().
-			errorStream() <<"\nCannot continue past a ROC header with a bad packet count; abandoning the rest of this SubEvent.";
+			errorStream() << "\nCannot continue past a ROC header with a bad packet count; abandoning the rest of this SubEvent.";
 			TLOG(TLVL_ERROR) << errorStream().str();
 			break;
 		}
@@ -338,7 +338,7 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 
 	if (++roc_fragi != header_.num_rocs)
 	{
-		errorStream() <<"\nCorruption detected in SubEvent! Expected 6 ROC fragments, found " << static_cast<int>(roc_fragi) << ". Check for corrupted byte/packet counts.";
+		errorStream() << "\nCorruption detected in SubEvent! Expected 6 ROC fragments, found " << static_cast<int>(roc_fragi) << ". Check for corrupted byte/packet counts.";
 		TLOG(TLVL_ERROR) << errorStream().str();
 		auto ptr = reinterpret_cast<const uint8_t *>(buffer_ptr_);
 		std::cout << "--> Printing entire buffer ptr data: 0x ";
@@ -354,14 +354,14 @@ bool DTCLib::DTC_SubEvent::SetupSubEvent(optional_string accumulatedErrors)
 
 	if (byte_count != header_.inclusive_subevent_byte_count)
 	{
-		errorStream() <<"\nCorruption detected in SubEvent! Expected byte count " << header_.inclusive_subevent_byte_count << ", found " << byte_count;
+		errorStream() << "\nCorruption detected in SubEvent! Expected byte count " << header_.inclusive_subevent_byte_count << ", found " << byte_count;
 		TLOG(TLVL_ERROR) << errorStream().str();
 		corruption_detected_ = true;
 	}
 
 	if (corruption_detected_)
 	{
-		errorStream() <<"\nData Corruption Detected in SubEvent! EWT: " << GetEventWindowTag() << ", DTCID: " << static_cast<int>(GetDTCID());
+		errorStream() << "\nData Corruption Detected in SubEvent! EWT: " << GetEventWindowTag() << ", DTCID: " << static_cast<int>(GetDTCID());
 		TLOG(TLVL_ERROR) << errorStream().str();
 	}
 	if (accumulatedErrors) accumulatedErrors->get() = optionalErrorStream ? optionalErrorStream->str() : std::string();
