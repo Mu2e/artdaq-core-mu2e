@@ -157,8 +157,12 @@ std::unique_ptr<std::vector<std::pair<mu2e::CalorimeterDataDecoder::CalorimeterH
 		// Make sure we don't read over the block if there is an error
 		uint bytesLeft = endOfBlockPos - (blockPos + 12);
 		uint maxSamples = bytesLeft / 1.5;
+		if (maxSamples <= 1)
+		{  // Hit is truncated, set zero peak
+			output->back().second = 0;
+			break;
+		}
 		if (peakIndex >= maxSamples) peakIndex = maxSamples - 1;
-
 		output->back().second = reader[peakIndex];
 
 		// Advance to the next 12-byte packet
